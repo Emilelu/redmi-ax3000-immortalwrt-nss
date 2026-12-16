@@ -1,0 +1,7 @@
+# 追加到 /etc/sysctl.conf 的 256MB 设备优化项
+# 注意：OpenWrt 的 /etc/init.d/sysctl 会先按 MemTotal 设置默认 min_free_kbytes（本机为 16384），
+# 再加载 /etc/sysctl.d/*.conf 与 /etc/sysctl.conf；写在这里可以覆盖启动默认值。
+# 不建议把 min_free_kbytes 设得比 8192 更低。
+
+vm.min_free_kbytes=8192
+vm.vfs_cache_pressure=150

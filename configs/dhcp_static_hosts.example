@@ -1,0 +1,63 @@
+# 追加到 /etc/config/dhcp 末尾的静态租约示例（10 条，已匿名化）
+# 使用前替换 MAC 地址、IP、主机名；确保位于 LAN 同网段且不与动态地址池冲突
+# 动态池默认 192.168.2.100–249；.2–.22、.253、.254 在池外
+
+# 设备: device-01（示例 IP 192.168.2.2）
+config host
+	option name 'device-01'
+	option mac '02:00:00:00:00:01'
+	option ip '192.168.2.2'
+
+# 设备: device-02（示例 IP 192.168.2.3）
+config host
+	option name 'device-02'
+	option mac '02:00:00:00:00:02'
+	option ip '192.168.2.3'
+
+# 设备: device-03（示例 IP 192.168.2.4）
+config host
+	option name 'device-03'
+	option mac '02:00:00:00:00:03'
+	option ip '192.168.2.4'
+
+# 设备: device-04（示例 IP 192.168.2.5）
+config host
+	option name 'device-04'
+	option mac '02:00:00:00:00:04'
+	option ip '192.168.2.5'
+
+# 设备: device-05（示例 IP 192.168.2.6）
+config host
+	option name 'device-05'
+	option mac '02:00:00:00:00:05'
+	option ip '192.168.2.6'
+
+# 设备: device-06（示例 IP 192.168.2.20）
+config host
+	option name 'device-06'
+	option mac '02:00:00:00:00:06'
+	option ip '192.168.2.20'
+
+# 设备: device-07（示例 IP 192.168.2.21）
+config host
+	option name 'device-07'
+	option mac '02:00:00:00:00:07'
+	option ip '192.168.2.21'
+
+# 设备: device-08（示例 IP 192.168.2.22）
+config host
+	option name 'device-08'
+	option mac '02:00:00:00:00:08'
+	option ip '192.168.2.22'
+
+# 设备: device-09（示例 IP 192.168.2.253）
+config host
+	option name 'device-09'
+	option mac '02:00:00:00:00:09'
+	option ip '192.168.2.253'
+
+# 设备: device-10（示例 IP 192.168.2.254）
+config host
+	option name 'device-10'
+	option mac '02:00:00:00:00:0a'
+	option ip '192.168.2.254'

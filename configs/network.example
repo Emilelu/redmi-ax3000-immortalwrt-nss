@@ -1,0 +1,19 @@
+# /etc/config/network 相关模板（脱敏）
+# 只列 LAN 与 PPPoE WAN 关键项，完整文件由 ImmortalWrt 首次启动生成
+
+config interface 'lan'
+	option device 'br-lan'
+	option proto 'static'
+	list ipaddr '192.168.2.1/24'
+	option ip6assign '60'
+
+config interface 'wan'
+	option device 'wan'
+	option proto 'pppoe'
+	option username '<PPPOE_USER>'
+	option password '<PPPOE_PASSWORD>'
+	option norelease '1'
+
+config interface 'wan6'
+	option device 'wan'
+	option proto 'dhcpv6'

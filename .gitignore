@@ -1,0 +1,29 @@
+# 忽略本地密钥、备份、固件与原始快照
+
+# 原始备份与敏感文件
+router_backup_*/
+router_optimized_*.tar
+router_optimized_packages_*.txt
+full_info.txt
+outdir/
+tmp/
+*.log
+
+# 固件与分区镜像
+*.bin
+*.ubi
+*.itb
+*.img
+*.tar.gz
+*.zip
+*.apk
+*.ipk
+
+# 本地环境
+.env
+.env.*
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+known_hosts*
