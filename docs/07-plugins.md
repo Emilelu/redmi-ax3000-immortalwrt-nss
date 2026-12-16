@@ -50,14 +50,51 @@ uci commit vnstat
 > 说明：NSS 硬件加速流量是否完整反映在 netdev/vnstat 计数中取决于驱动统计路径；如需精确核对，以 NSS/ECM 的调试统计为准。
 
 
-### 已知兼容问题：WoL 页面报 `network.fetchHostHints is not a function`
+### LuCI WoL 插件兼容修复：`network.fetchHostHints is not a function`
 
-- 原因：`luci-app-wol`（26.344 附近版本）期望调用 `network.fetchHostHints()`，但当前 ImmortalWrt LuCI 的 `network.js` 提供的是 `network.getHostHints()`，返回 `Hosts` 对象（有 `getMACHints()` 方法）。
-- 修复：在 `/www/luci-static/resources/view/wol.js` 中：
-  - `network.fetchHostHints()` → `network.getHostHints()`
-  - 渲染 MAC 提示列表时改用 `hosts.getMACHints()`（或兼容原始 `hosts` dict 的遍历）
-- 修改后需要浏览器强制刷新（Ctrl+F5）清掉旧 JS 缓存；原始文件可在修改前备份到 `/root/wol.js.bak`。
-- 这是插件与 LuCI 基础的 API 版本错位；升级 `luci-app-wol` 或 LuCI 后可能被覆盖，再次出现时按同样方法修补即可。
+**现象**：打开「服务 → Wake on LAN」报 `TypeError: network.fetchHostHints is not a function`。
+
+**原因**：`luci-app-wol`（26.344 附近版本）期望调用 `network.fetchHostHints()`，但当前 ImmortalWrt LuCI 的 `network.js` 只提供 `network.getHostHints()`，返回的是 `Hosts` 对象（提供 `getMACHints()` 方法）。此外，旧 LuCI 标签页/浏览器模块缓存会继续使用已加载的旧 `view.wol` 模块。
+
+**最终修复（三层，全部在路由器上完成）**：
+
+1. 修补 `/www/luci-static/resources/view/wol.js`：
+   - `network.fetchHostHints()` → `network.getHostHints()`
+   - 渲染主机提示时兼容 `Hosts` 对象与原始 dict：
+     ```js
+     (hosts && typeof hosts.getMACHints === 'function'
+       ? hosts.getMACHints()
+       : L.sortedKeys(hosts || {}).map(function(mac) {
+           const h = hosts[mac] || {};
+           return [mac, h.name || L.toArray(h.ipaddrs || h.ipv4)[0] ||
+                         L.toArray(h.ip6addrs || h.ipv6)[0] || null];
+         })
+     ).forEach(function(h) {
+       const mac = h[0], hint = h[1];
+       o.value(mac, hint ? '%s (%s)'.format(mac, hint) : mac);
+     });
+     ```
+2. 在 `/www/luci-static/resources/network.js` 中增加兼容垫片，让仍被缓存的旧 `wol.js` 也能工作：
+   ```js
+   fetchHostHints(){return initNetworkState().then(function(){return _state.hosts;});},
+   ```
+3. 绕过旧的浏览器模块缓存：
+   - 新建 `/www/luci-static/resources/view/wol_fixed.js`（修补后的 `wol.js` 副本）
+   - 把 `/usr/share/luci/menu.d/luci-app-wol.json` 的菜单 `action.path` 从 `wol` 改成 `wol_fixed`
+   - 删除 `/tmp/luci-indexcache*`
+
+**备份**（都保留在路由器 `/root`，需要回滚时复制回去）：
+
+- `/root/wol.js.bak`
+- `/root/network.js.bak`
+- `/root/luci-app-wol.json.bak`
+
+**验证**：用无头 Chromium 登录 LuCI 打开 `http://192.168.2.1/cgi-bin/luci/admin/services/wol`，页面标题为 `RA81 | Wake on LAN`，页面正常渲染，无 `pageerror` / TypeError。
+
+**使用注意**：
+
+- 浏览器需要完全关闭旧的 LuCI 标签页后重新打开页面（或 Ctrl+F5 强制刷新）；SPA 页面内单纯点菜单可能继续使用内存里的旧模块。
+- 这是插件与 LuCI 基础的 API 版本错位；升级 `luci-app-wol` 或 LuCI 后文件可能被覆盖，若再次报错按上述三步重做即可。
 
 ## 为什么不再装更多
 
