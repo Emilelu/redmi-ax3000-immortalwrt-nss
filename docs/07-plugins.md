@@ -49,6 +49,16 @@ uci commit vnstat
 
 > 说明：NSS 硬件加速流量是否完整反映在 netdev/vnstat 计数中取决于驱动统计路径；如需精确核对，以 NSS/ECM 的调试统计为准。
 
+
+### 已知兼容问题：WoL 页面报 `network.fetchHostHints is not a function`
+
+- 原因：`luci-app-wol`（26.344 附近版本）期望调用 `network.fetchHostHints()`，但当前 ImmortalWrt LuCI 的 `network.js` 提供的是 `network.getHostHints()`，返回 `Hosts` 对象（有 `getMACHints()` 方法）。
+- 修复：在 `/www/luci-static/resources/view/wol.js` 中：
+  - `network.fetchHostHints()` → `network.getHostHints()`
+  - 渲染 MAC 提示列表时改用 `hosts.getMACHints()`（或兼容原始 `hosts` dict 的遍历）
+- 修改后需要浏览器强制刷新（Ctrl+F5）清掉旧 JS 缓存；原始文件可在修改前备份到 `/root/wol.js.bak`。
+- 这是插件与 LuCI 基础的 API 版本错位；升级 `luci-app-wol` 或 LuCI 后可能被覆盖，再次出现时按同样方法修补即可。
+
 ## 为什么不再装更多
 
 这台机器只有：
