@@ -1,5 +1,75 @@
 # 02 · 备份与刷机
 
+## 〇、刷机前：原厂固件解锁 SSH（XMiR-Patcher）
+
+本机原厂固件为 Redmi AX3000（RA81）`1.0.68`，默认没有开启 SSH。刷机、读取分区和备份都依赖 SSH，因此第一步必须先用 [XMiR-Patcher](https://github.com/openwrt-xiaomi/xmir-patcher) 解锁原厂 SSH。
+
+> 原理：XMiR-Patcher 先登录原厂 Web 管理后台，再利用旧固件 API 的命令注入执行临时命令，开启 dropbear，并把 `ssh_en`、`telnet_en`、`uart_en`、`boot_wait` 等写入 `nvram` / `bdata`。只应在自己的路由器与可信局域网内使用，不要把原厂管理口或 SSH 暴露到公网。
+
+### 1. 准备
+
+- 下载 XMiR-Patcher：<https://github.com/openwrt-xiaomi/xmir-patcher>；Windows 直接运行根目录的 `run.bat`（自带 `python/` 环境）
+- 电脑接到路由器 LAN 口或原厂 Wi-Fi，确认能访问原厂管理地址 `192.168.31.1`（原厂 LAN 默认 `192.168.31.0/24`）
+- 准备原厂 Web 管理后台的管理员密码（工具会提示 `Enter device WEB password:`）
+- 如果电脑不在 `192.168.31.0/24` 网段，先把网卡设为同网段静态 IP（例如 `192.168.31.100/24`，网关 `192.168.31.1`）
+- 确认路由器仍是原厂固件、尚未升级到修复漏洞的新版本；本机是在 `1.0.68` 上完成解锁的
+
+### 2. 连接并开启临时 SSH
+
+在 XMiR-Patcher 目录运行 `run.bat`，按菜单操作：
+
+1. `1 - Set IP-address`：保持默认 `192.168.31.1`，或填入路由器实际地址
+2. `2 - Connect to device (install exploit)`：输入原厂 Web 管理密码；工具会自动登录，并依次尝试 `connect6`（`arn_switch` / `start_binding` / `set_mac_filter` / `datacenter7`）、`connect5`（`smartcontroller`）、`connect7`（`get_icon`）等漏洞
+3. 成功后终端会出现类似 `SSH server are activated!`（或兜底方案 `XMiR-SSH server are activated!`）
+
+这一步会在原厂系统里：
+
+- 修改 `/etc/init.d/dropbear` 的 `release` 判断，并执行 `nvram set ssh_en=1`、`boot_wait=on`、`bootdelay=3`
+- 临时把 `root` 密码设为 `root`
+- 启动 22 端口的 dropbear；若原厂 dropbear 无法启动，会安装 XMiR 自带的 `dropbearmulti` 作为兜底
+
+### 3. 读取设备信息并做原厂备份
+
+仍在 XMiR-Patcher 菜单中：
+
+1. `3 - Read full device info`：生成 `full_info.txt` 与 `outdir/`（分区表、NVRAM、`bdata` 等）
+2. `4 - Create full backup`：导出全部分区到 `backups/`；也可以只备份关键分区（`mtd1` MIBIB、`mtd10` APPSBLENV、`mtd11/12` APPSBL、`mtd13` ART、`mtd15` bdata 等）
+3. 建议在下一步写 `bdata` 之前先完成备份，保留原厂最原始的分区内容
+
+本机的 `outdir/` 保留了 `full_info.txt`、`mtd_fdt.txt`、`mtd_info.txt`、`nvram.txt`、`mtd15_bdata.bin` 等；完整分区备份（`mtd0`–`mtd17`、`mtd21`）整理在本地 `router_backup_20261216/partitions/`，均不提交仓库（见 10 文档）。
+
+### 4. 安装永久 SSH（写入 bdata）
+
+菜单 `6 - Install permanent SSH`：
+
+- 工具读取 `bdata` 中的 `telnet_en`、`ssh_en`、`uart_en`、`boot_wait`；只要有一项不是 `1`/`on`，就会按内核版本和架构加载 `kmod/xmir_patcher-*.ko`（RA81 为 Linux `4.4.60` PREEMPT `armv7`，对应 `xmir_patcher-4.4-armv7-preempt.ko`），临时把 `bdata` 分区设为可写
+- 写入 `bdata set telnet_en=1`、`ssh_en=1`、`uart_en=1`、`boot_wait=on`，然后 `bdata commit`
+- 在 `/etc/crontabs/patches/ssh_patch.sh` 放置补丁脚本，并加入 `firewall.auto_ssh_patch` include（原厂系统每次防火墙重载都会确保 SSH 开启）
+- 成功时输出 `Ready! The Permanent SSH patch installed.`
+
+完成后 `bdata` / `nvram` 的关键值应类似：
+
+```text
+bdata: telnet_en=1 ssh_en=1 uart_en=1 boot_wait=on
+nvram: ssh_en=1 boot_wait=on bootdelay=3 bootmenu_delay=5 uart_en=1
+```
+
+### 5. 验证并修改 root 密码
+
+```sh
+ssh root@192.168.31.1
+# 首次密码为 XMiR-Patcher 设置的 root；登录后立即修改
+passwd
+```
+
+> 这些原厂侧的 `auto_ssh_patch`、`/etc/crontabs/patches` 和 dropbear 配置在刷入 ImmortalWrt 后都不再使用，新固件会生成自己的 `/etc/dropbear`。但 `uart_en=1`、`boot_wait=on` 等已写入 `bdata`/`nvram`，会保留下来，为 [09-recovery.md](09-recovery.md) 的 U-Boot 中断/TTL 救砖提供窗口。
+
+### 6. 如果 Connect 失败
+
+- 确认路由器还是原厂固件、管理地址是 `192.168.31.1`，且输入的是原厂 Web 管理员密码；密码错误会报 `WEB password is not correct!`
+- 优先用网线接 LAN 口，并临时关闭电脑上的代理/VPN/Clash TUN，避免 `192.168.31.1` 的流量被代理劫持
+- 工具按 `connect6 → connect5 → connect7` 顺序尝试漏洞；若全部失败会提示 `Exploits ... not working!!!`，此时不要继续刷机，先确认固件版本和网络环境
+
 ## 一、刷前备份
 
 刷机前至少备份以下内容（全部只读操作）：

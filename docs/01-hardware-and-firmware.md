@@ -12,7 +12,7 @@
   - `mtd19` = `rootfs_1`（36MB）
   - `mtd20` = `overlay`（约 31MB）
 - 原厂固件版本：`1.0.68`
-- 已通过 XMiR-Patcher 解锁 SSH，`uart_en=1`、`boot_wait=on` 等调试参数已开启
+- 已通过 XMiR-Patcher 解锁 SSH，`uart_en=1`、`boot_wait=on` 等调试参数已开启（解锁步骤见 [02-backup-and-flash.md](02-backup-and-flash.md)）
 
 原厂分区布局（关键项，尺寸为十六进制）：
 

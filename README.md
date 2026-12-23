@@ -25,7 +25,7 @@
 ## 文档目录
 
 - [01-hardware-and-firmware.md](docs/01-hardware-and-firmware.md)：硬件确认、固件选型与对比
-- [02-backup-and-flash.md](docs/02-backup-and-flash.md)：原厂备份、刷机脚本与安全回退
+- [02-backup-and-flash.md](docs/02-backup-and-flash.md)：原厂固件解锁 SSH（XMiR-Patcher）、原厂备份、刷机脚本与安全回退
 - [03-first-boot.md](docs/03-first-boot.md)：首次启动、默认值、WAN 与 Wi-Fi 恢复
 - [04-wifi-tuning.md](docs/04-wifi-tuning.md)：信道扫描、160MHz 限制、Windows 自动重连排查
 - [05-ddns-dhcp.md](docs/05-ddns-dhcp.md)：DDNS 与静态 DHCP 迁移
